@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>單字卡</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#edf0f7; --surface:#ffffff; --surface2:#f6f8fc; --ink:#1d2433; --muted:#5d6779;
+        --line:#dbe1ee; --accent:#e2483d; --accent-ink:#ffffff; --good:#2b8a3e; --hard:#e03131;
+        --shadow:0 18px 40px rgba(29,36,51,.14); --radius:22px;
+        --chip-bg:#ffffff;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#10121a; --surface:#1b1e2a; --surface2:#232635; --ink:#eef0f7; --muted:#a3abc0;
+          --line:#2e3247; --accent:#ff6b5e; --accent-ink:#1b0f0d; --good:#51cf66; --hard:#ff8787;
+          --shadow:0 18px 40px rgba(0,0,0,.5); --chip-bg:#1b1e2a;
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        line-height:1.55;
+      }
+      .en{ font-family:"Baloo 2","Noto Sans TC", system-ui, sans-serif; }
+      .wrap{ max-width:1060px; margin:0 auto; padding:20px 16px 48px; }
+
+      header.top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 18px; margin-bottom:14px; }
+      header.top h1{ font-size:clamp(28px,5vw,40px); margin:0; font-weight:900; letter-spacing:.02em; }
+      header.top .sub{ color:var(--muted); font-size:15px; padding-bottom:6px; }
+      header.top .stats{ margin-left:auto; display:flex; gap:8px; padding-bottom:4px; flex-wrap:wrap; }
+      .stat{ background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:700; }
+      .stat b{ color:var(--accent); font-size:16px; }
+
+      .toolbar{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px; display:flex; flex-direction:column; gap:12px; }
+      .tool-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+      .search{ flex:1 1 200px; display:flex; align-items:center; gap:8px; background:var(--surface2); border:1.5px solid var(--line); border-radius:999px; padding:0 16px; }
+      .search input{ flex:1; border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; min-height:2.6rem; outline:none; min-width:0; }
+      .search svg{ flex:none; opacity:.55; }
+      .seg{ display:flex; background:var(--surface2); border:1.5px solid var(--line); border-radius:999px; padding:3px; gap:3px; }
+      .seg button{ border:0; background:transparent; color:var(--muted); font:inherit; font-weight:700; font-size:14.5px; border-radius:999px; padding:6px 14px; cursor:pointer; min-height:2.25rem; }
+      .seg button.on{ background:var(--ink); color:var(--bg); }
+      .btn{ border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-weight:700; font-size:14.5px; border-radius:999px; padding:8px 16px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; min-height:2.6rem; }
+      .btn:active{ transform:scale(.97); }
+      .btn.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+      .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+      .chip{ border:1.5px solid var(--line); background:var(--chip-bg); color:var(--ink); font:inherit; font-size:14px; font-weight:700; border-radius:999px; padding:7px 13px; cursor:pointer; min-height:2.4rem; display:inline-flex; align-items:center; gap:6px; }
+      .chip .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+      .chip.on{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+      .chip.hardchip.on{ background:var(--hard); border-color:var(--hard); color:#fff; }
+
+      .progress-wrap{ display:flex; align-items:center; gap:12px; margin:20px 2px 12px; }
+      .progress{ flex:1; height:10px; background:var(--surface); border:1px solid var(--line); border-radius:99px; overflow:hidden; }
+      .progress i{ display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .3s ease; }
+      .counter{ font-weight:800; font-size:15px; white-space:nowrap; }
+      .counter span{ color:var(--muted); font-weight:500; }
+
+      .scene{ perspective:1400px; max-width:560px; margin:0 auto; }
+      .card3d{ position:relative; width:100%; height:480px; transform-style:preserve-3d; transition:transform .55s cubic-bezier(.3,.7,.3,1); cursor:pointer; }
+      .card3d.flipped{ transform:rotateY(180deg); }
+      @media (prefers-reduced-motion: reduce){ .card3d{ transition:none; } .progress i{ transition:none; } }
+      .face{ position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background:var(--surface); border:1.5px solid var(--line); border-radius:28px; box-shadow:var(--shadow); display:flex; flex-direction:column; overflow:hidden; }
+      .face.back{ transform:rotateY(180deg); }
+      .face-top{ display:flex; align-items:center; gap:8px; padding:14px 18px 0; }
+      .num-badge{ font-family:"Baloo 2",sans-serif; font-weight:700; font-size:13.5px; background:var(--surface2); border:1px solid var(--line); border-radius:999px; padding:3px 10px; color:var(--muted); }
+      .theme-tag{ font-size:13px; font-weight:700; border-radius:999px; padding:4px 11px; color:#fff; }
+      .mark-badge{ margin-left:auto; font-size:13px; font-weight:800; border-radius:999px; padding:4px 11px; display:none; }
+      .mark-badge.known{ display:inline-block; background:var(--good); color:#fff; }
+      .mark-badge.hard{ display:inline-block; background:var(--hard); color:#fff; }
+      .stage{ margin:14px 18px 0; border-radius:20px; flex:none; height:218px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+      .stage.small{ height:150px; }
+      .pic-emoji{ font-size:118px; line-height:1.1; filter:drop-shadow(0 8px 14px rgba(0,0,0,.14)); }
+      .stage.small .pic-emoji{ font-size:84px; }
+      .pic-swatch{ width:132px; height:132px; border-radius:50%; border:3px solid rgba(0,0,0,.14); box-shadow:inset 0 -14px 24px rgba(0,0,0,.12), 0 10px 20px rgba(0,0,0,.15); }
+      .stage.small .pic-swatch{ width:92px; height:92px; }
+      .pic-num{ font-family:"Baloo 2",sans-serif; font-weight:800; font-size:120px; line-height:1; color:var(--ink); }
+      .stage.small .pic-num{ font-size:84px; }
+      .pic-week{ background:var(--surface); border:2px solid var(--line); border-radius:14px; width:150px; overflow:hidden; box-shadow:0 10px 20px rgba(0,0,0,.13); text-align:center; }
+      .pic-week .band{ background:var(--accent); height:26px; display:flex; align-items:center; justify-content:center; gap:16px; }
+      .pic-week .band i{ width:7px; height:7px; border-radius:50%; background:#fff; opacity:.85; }
+      .pic-week .abbr{ font-family:"Baloo 2",sans-serif; font-weight:800; font-size:44px; padding:10px 0 14px; letter-spacing:.04em; color:var(--ink); }
+      .word-zone{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:6px 18px 18px; text-align:center; }
+      .word-en{ font-family:"Baloo 2",sans-serif; font-weight:800; font-size:clamp(38px,8.5vw,54px); line-height:1.08; word-break:break-word; }
+      .word-zh{ font-weight:900; font-size:clamp(34px,8vw,48px); line-height:1.2; }
+      .word-en.small{ font-size:clamp(24px,5.5vw,32px); color:var(--muted); }
+      .word-zh.small{ font-size:21px; color:var(--muted); font-weight:700; }
+      .pos-tag{ font-family:"Baloo 2",sans-serif; font-size:14.5px; font-weight:700; color:var(--muted); background:var(--surface2); border:1px solid var(--line); padding:3px 12px; border-radius:999px; }
+      .sub-line{ color:var(--muted); font-size:14.5px; font-weight:500; }
+      .note-line{ color:var(--muted); font-size:13.5px; }
+      .flip-hint{ text-align:center; color:var(--muted); font-size:13.5px; padding:0 0 14px; }
+      .speak-btn{ position:absolute; right:14px; bottom:14px; width:52px; height:52px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(0,0,0,.12); }
+      .speak-btn:active{ transform:scale(.94); }
+      .speak-btn.playing{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+
+      .controls{ max-width:560px; margin:16px auto 0; display:flex; flex-direction:column; gap:10px; }
+      .nav-row{ display:flex; gap:10px; }
+      .nav-row .btn{ flex:1; justify-content:center; font-size:16px; padding:12px 10px; }
+      .mark-row{ display:flex; gap:10px; }
+      .mark-row .btn{ flex:1; justify-content:center; }
+      .btn.hard{ border-color:var(--hard); color:var(--hard); }
+      .btn.hard.on{ background:var(--hard); color:#fff; }
+      .btn.known{ border-color:var(--good); color:var(--good); }
+      .btn.known.on{ background:var(--good); color:#fff; }
+      .empty{ max-width:560px; margin:30px auto; text-align:center; background:var(--surface); border:1.5px dashed var(--line); border-radius:var(--radius); padding:36px 20px; color:var(--muted); font-size:16px; }
+
+      .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(158px,1fr)); gap:12px; margin-top:18px; }
+      .mini-scene{ perspective:900px; }
+      .mini{ position:relative; height:196px; transform-style:preserve-3d; transition:transform .5s cubic-bezier(.3,.7,.3,1); cursor:pointer; }
+      .mini.flipped{ transform:rotateY(180deg); }
+      @media (prefers-reduced-motion: reduce){ .mini{ transition:none; } }
+      .mini .face{ border-radius:18px; box-shadow:0 8px 20px rgba(20,24,40,.10); padding:10px; align-items:center; }
+      .mini .stage{ margin:4px 0 0; height:86px; width:100%; border-radius:12px; }
+      .mini .pic-emoji{ font-size:52px; }
+      .mini .pic-swatch{ width:52px; height:52px; }
+      .mini .pic-num{ font-size:50px; }
+      .mini .pic-week{ width:86px; }
+      .mini .pic-week .band{ height:15px; }
+      .mini .pic-week .abbr{ font-size:24px; padding:4px 0 7px; }
+      .mini .m-en{ font-family:"Baloo 2",sans-serif; font-weight:800; font-size:19px; line-height:1.15; text-align:center; margin-top:8px; word-break:break-word; }
+      .mini .m-zh{ font-weight:900; font-size:19px; text-align:center; margin-top:8px; line-height:1.25; }
+      .mini .m-sub{ font-size:11.5px; color:var(--muted); text-align:center; margin-top:3px; }
+      .mini .m-num{ position:absolute; top:8px; left:10px; font-size:11px; color:var(--muted); font-family:"Baloo 2",sans-serif; font-weight:700; }
+      .mini .m-dot{ position:absolute; top:8px; right:10px; width:10px; height:10px; border-radius:50%; display:none; }
+      .mini .m-dot.known{ display:block; background:var(--good); }
+      .mini .m-dot.hard{ display:block; background:var(--hard); }
+
+      footer{ margin-top:34px; color:var(--muted); font-size:13px; text-align:center; }
+      .hidden{ display:none !important; }
+      @media (max-width:560px){
+        .card3d{ height:452px; }
+        .stage{ height:196px; }
+        .pic-emoji{ font-size:102px; }
+        header.top .stats{ margin-left:0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>單字卡</h1>
+        <div class="sub">宜蘭縣國小英語單字王 400 字 · 每張卡都有配圖，點卡片翻面看中文</div>
+        <div class="stats">
+          <div class="stat">共 <b>400</b> 字</div>
+          <div class="stat">我會了 <b id="statKnown">0</b></div>
+          <div class="stat">還不熟 <b id="statHard">0</b></div>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <div class="tool-row">
+          <label class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+            <input id="searchInput" type="search" placeholder="搜尋單字或中文，例如 cat、貓、顏色…" autocomplete="off" />
+          </label>
+          <div class="seg" role="group" aria-label="檢視方式">
+            <button id="viewStudy" class="on" type="button">單張練習</button>
+            <button id="viewGrid" type="button">全部卡片</button>
+          </div>
+          <div class="seg" role="group" aria-label="先看哪一面">
+            <button id="sideEn" class="on" type="button">先看英文</button>
+            <button id="sideZh" type="button">先看中文</button>
+          </div>
+          <button class="btn" id="shuffleBtn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg> 洗牌</button>
+        </div>
+        <div class="chips" id="themeChips"></div>
+      </div>
+
+      <section id="studySection">
+        <div class="progress-wrap">
+          <div class="progress"><i id="progressBar" style="width:0%"></i></div>
+          <div class="counter" id="counter">0 <span>/ 0</span></div>
+        </div>
+        <div class="scene" id="scene">
+          <div class="card3d" id="mainCard" role="button" tabindex="0" aria-label="單字卡，點一下翻面"></div>
+        </div>
+        <div class="empty hidden" id="emptyBox">這個分類裡還沒有卡片，換個關鍵字或主題試試。</div>
+        <div class="controls" id="controls">
+          <div class="nav-row">
+            <button class="btn" id="prevBtn" type="button">← 上一張</button>
+            <button class="btn primary" id="flipBtn" type="button">翻面看答案</button>
+            <button class="btn" id="nextBtn" type="button">下一張 →</button>
+          </div>
+          <div class="mark-row">
+            <button class="btn hard" id="hardBtn" type="button">還不熟</button>
+            <button class="btn known" id="knownBtn" type="button">我會了 ✓</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="gridSection" class="hidden">
+        <div class="grid" id="grid"></div>
+        <div class="empty hidden" id="gridEmpty">這個分類裡還沒有卡片，換個關鍵字或主題試試。</div>
+      </section>
+
+      <footer>題庫來源：宜蘭縣 114 學年度 English Easy Go 國小英語單字王 400 字（2025.11 修訂版），編號與分類依先前整理的分類表。</footer>
+    </div>
+
+    <script>
+      var WORDS = [{"id":1,"en":"afraid","zh":"害怕的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"😨"},{"id":2,"en":"afternoon","zh":"下午","theme":"時間、星期與季節","sub":"一天時刻","pos":"n.","note":null,"kind":"emoji","pic":"🌤️"},{"id":3,"en":"agree","zh":"同意","theme":"日常動作","sub":"心理與其他動作","pos":"v.","note":null,"kind":"emoji","pic":"🤝"},{"id":4,"en":"airplane","zh":"飛機","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":null,"kind":"emoji","pic":"✈️"},{"id":5,"en":"all","zh":"全部","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"det./pron.","note":"限定詞／代名詞：全部","kind":"emoji","pic":"💯"},{"id":6,"en":"almost","zh":"幾乎","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"adv.","note":null,"kind":"emoji","pic":"🤏"},{"id":7,"en":"always","zh":"總是","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"adv.","note":"頻率副詞","kind":"emoji","pic":"🔁"},{"id":8,"en":"angry","zh":"生氣的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"😠"},{"id":9,"en":"animal","zh":"動物","theme":"動物","sub":"其他動物","pos":"n.","note":null,"kind":"emoji","pic":"🐾"},{"id":10,"en":"answer","zh":"答案、回答","theme":"學校與學習","sub":"課業與學習活動","pos":"n./v.","note":"亦可作動詞：回答","kind":"emoji","pic":"💬"},{"id":11,"en":"ant","zh":"螞蟻","theme":"動物","sub":"其他動物","pos":"n.","note":null,"kind":"emoji","pic":"🐜"},{"id":12,"en":"arm","zh":"手臂","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"💪"},{"id":13,"en":"ask","zh":"問","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"🙋"},{"id":14,"en":"baby","zh":"嬰兒","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":null,"kind":"emoji","pic":"👶"},{"id":15,"en":"bag","zh":"袋子","theme":"家居、衣物與日常用品","sub":"日常用品","pos":"n.","note":null,"kind":"emoji","pic":"👜"},{"id":16,"en":"bakery","zh":"麵包店","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🥐"},{"id":17,"en":"banana","zh":"香蕉","theme":"食物與飲料","sub":"水果與蔬菜","pos":"n.","note":null,"kind":"emoji","pic":"🍌"},{"id":18,"en":"bank","zh":"銀行","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏦"},{"id":19,"en":"baseball","zh":"棒球","theme":"運動、休閒與娛樂","sub":"球類與運動","pos":"n.","note":null,"kind":"emoji","pic":"⚾"},{"id":20,"en":"basketball","zh":"籃球","theme":"運動、休閒與娛樂","sub":"球類與運動","pos":"n.","note":null,"kind":"emoji","pic":"🏀"},{"id":21,"en":"bathroom","zh":"浴室","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家中房間","kind":"emoji","pic":"🛁"},{"id":22,"en":"beach","zh":"海灘","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🏖️"},{"id":23,"en":"bear","zh":"熊","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🐻"},{"id":24,"en":"beautiful","zh":"美麗的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🌸"},{"id":25,"en":"bedroom","zh":"臥室","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家中房間","kind":"emoji","pic":"🛏️"},{"id":26,"en":"beef","zh":"牛肉","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🥩"},{"id":27,"en":"believe","zh":"相信","theme":"其他與抽象概念","sub":"抽象概念","pos":"v.","note":null,"kind":"emoji","pic":"💭"},{"id":28,"en":"belt","zh":"腰帶、帶子","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物配件","kind":"emoji","pic":"🥋"},{"id":29,"en":"birthday","zh":"生日","theme":"節日與假期","sub":"生日與假期","pos":"n.","note":null,"kind":"emoji","pic":"🎂"},{"id":30,"en":"bite","zh":"咬、啃","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🦷"},{"id":31,"en":"black","zh":"黑色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#2f2f36"},{"id":32,"en":"blackboard","zh":"黑板","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"📋"},{"id":33,"en":"blind","zh":"瞎的、盲的","theme":"感受、特質與狀態","sub":"身體與健康狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🦯"},{"id":34,"en":"blue","zh":"藍色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#2f7de1"},{"id":35,"en":"boat","zh":"小船","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":null,"kind":"emoji","pic":"⛵"},{"id":36,"en":"bookstore","zh":"書店","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"📚"},{"id":37,"en":"boss","zh":"老闆","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":null,"kind":"emoji","pic":"🧑‍💼"},{"id":38,"en":"bottle","zh":"瓶子","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":null,"kind":"emoji","pic":"🍾"},{"id":39,"en":"bowl","zh":"碗","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具","kind":"emoji","pic":"🥣"},{"id":40,"en":"breakfast","zh":"早餐","theme":"食物與飲料","sub":"三餐與飲食相關","pos":"n.","note":"三餐","kind":"emoji","pic":"🥞"},{"id":41,"en":"bridge","zh":"橋樑","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":null,"kind":"emoji","pic":"🌉"},{"id":42,"en":"brother","zh":"兄弟","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":null,"kind":"emoji","pic":"👦"},{"id":43,"en":"brown","zh":"棕色、咖啡色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#8a5a33"},{"id":44,"en":"brush","zh":"刷、刷子","theme":"家居、衣物與日常用品","sub":"日常用品","pos":"n./v.","note":"亦可作動詞：刷","kind":"emoji","pic":"🪥"},{"id":45,"en":"bus","zh":"公車","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":null,"kind":"emoji","pic":"🚌"},{"id":46,"en":"businessman","zh":"商人","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👨‍💼"},{"id":47,"en":"busy","zh":"忙、忙碌","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🐝"},{"id":48,"en":"butter","zh":"奶油","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🧈"},{"id":49,"en":"buy","zh":"買","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"💸"},{"id":50,"en":"cake","zh":"蛋糕","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍰"},{"id":51,"en":"camera","zh":"相機","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":null,"kind":"emoji","pic":"📷"},{"id":52,"en":"candy","zh":"糖果","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍬"},{"id":53,"en":"card","zh":"卡片","theme":"家居、衣物與日常用品","sub":"日常用品","pos":"n.","note":null,"kind":"emoji","pic":"🃏"},{"id":54,"en":"careful","zh":"小心的、仔細的","theme":"感受、特質與狀態","sub":"性格與品格","pos":"adj.","note":null,"kind":"emoji","pic":"🧐"},{"id":55,"en":"cat","zh":"貓","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":null,"kind":"emoji","pic":"🐱"},{"id":56,"en":"cell phone","zh":"手機","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"📱"},{"id":57,"en":"chair","zh":"椅子","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家具","kind":"emoji","pic":"🪑"},{"id":58,"en":"chalk","zh":"粉筆","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"🖌️"},{"id":59,"en":"cheap","zh":"便宜的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🏷️"},{"id":60,"en":"cheat","zh":"欺騙、作弊","theme":"日常動作","sub":"心理與其他動作","pos":"v.","note":null,"kind":"emoji","pic":"🤥"},{"id":61,"en":"cheese","zh":"乳酪、起士","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🧀"},{"id":62,"en":"chicken","zh":"雞、雞肉","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":"亦指雞肉（食物）","kind":"emoji","pic":"🐔"},{"id":63,"en":"chocolate","zh":"巧克力","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍫"},{"id":64,"en":"chopstick","zh":"筷子","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具","kind":"emoji","pic":"🥢"},{"id":65,"en":"Christmas","zh":"聖誕節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"🎄"},{"id":66,"en":"church","zh":"教堂","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"⛪"},{"id":67,"en":"circle","zh":"圓形、圈起來","theme":"顏色、數字與形狀","sub":"形狀","pos":"n./v.","note":"形狀；亦可作動詞：圈起來","kind":"circle"},{"id":68,"en":"city","zh":"城市","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":null,"kind":"emoji","pic":"🏙️"},{"id":69,"en":"classmate","zh":"同學","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":null,"kind":"emoji","pic":"👥"},{"id":70,"en":"classroom","zh":"教室","theme":"學校與學習","sub":"校園場所","pos":"n.","note":null,"kind":"emoji","pic":"🧑‍🏫"},{"id":71,"en":"clean","zh":"清潔、乾淨的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj./v.","note":"亦可作動詞：清潔","kind":"emoji","pic":"🧹"},{"id":72,"en":"climb","zh":"爬、攀爬","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🧗"},{"id":73,"en":"clothes","zh":"衣服","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物總稱","kind":"emoji","pic":"👚"},{"id":74,"en":"cloudy","zh":"多雲的、陰天的","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"adj.","note":"天氣","kind":"emoji","pic":"☁️"},{"id":75,"en":"coat","zh":"大衣","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🥼"},{"id":76,"en":"coffee","zh":"咖啡","theme":"食物與飲料","sub":"飲料","pos":"n.","note":"飲料","kind":"emoji","pic":"☕"},{"id":77,"en":"cold","zh":"冷的","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"adj.","note":"天氣／溫度","kind":"emoji","pic":"🥶"},{"id":78,"en":"collect","zh":"收集","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🧺"},{"id":79,"en":"color","zh":"顏色、著色","theme":"顏色、數字與形狀","sub":"顏色","pos":"n./v.","note":"亦可作動詞：著色","kind":"emoji","pic":"🎨"},{"id":80,"en":"come","zh":"來","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"👉"},{"id":81,"en":"computer","zh":"電腦","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"💻"},{"id":82,"en":"convenient","zh":"便利的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🏪"},{"id":83,"en":"cook","zh":"煮、烹調、廚師","theme":"食物與飲料","sub":"飲食動作與味道","pos":"v./n.","note":"動詞：煮；名詞：廚師","kind":"emoji","pic":"🍳"},{"id":84,"en":"cookie","zh":"餅乾","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍪"},{"id":85,"en":"cool","zh":"涼爽的、酷的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"😎"},{"id":86,"en":"copy","zh":"影印、拷貝","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🖨️"},{"id":87,"en":"couch","zh":"長沙發、睡椅","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家具","kind":"emoji","pic":"🛋️"},{"id":88,"en":"count","zh":"數數、計算","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🔢"},{"id":89,"en":"country","zh":"鄉村、國家","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":null,"kind":"emoji","pic":"🌾"},{"id":90,"en":"crazy","zh":"瘋狂的","theme":"感受、特質與狀態","sub":"性格與品格","pos":"adj.","note":null,"kind":"emoji","pic":"🤪"},{"id":91,"en":"cry","zh":"哭泣","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"😢"},{"id":92,"en":"cup","zh":"杯子","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具／容器","kind":"emoji","pic":"🍵"},{"id":93,"en":"cute","zh":"可愛的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🥰"},{"id":94,"en":"dance","zh":"跳舞","theme":"運動、休閒與娛樂","sub":"音樂與表演","pos":"v./n.","note":"休閒活動","kind":"emoji","pic":"💃"},{"id":95,"en":"dangerous","zh":"危險的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"⚠️"},{"id":96,"en":"dark","zh":"黑暗的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🌑"},{"id":97,"en":"date","zh":"日期","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n.","note":"日期","kind":"emoji","pic":"📅"},{"id":98,"en":"daughter","zh":"女兒","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":null,"kind":"emoji","pic":"👧"},{"id":99,"en":"decide","zh":"決定","theme":"其他與抽象概念","sub":"抽象概念","pos":"v.","note":null,"kind":"emoji","pic":"🤔"},{"id":100,"en":"delicious","zh":"美味的","theme":"食物與飲料","sub":"飲食動作與味道","pos":"adj.","note":"食物味道","kind":"emoji","pic":"🤤"},{"id":101,"en":"department store","zh":"百貨公司","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏬"},{"id":102,"en":"desk","zh":"書桌","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家具","kind":"emoji","pic":"🖥️"},{"id":103,"en":"dictionary","zh":"字典","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"📕"},{"id":104,"en":"different","zh":"不同的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🌓"},{"id":105,"en":"dinner","zh":"晚餐","theme":"食物與飲料","sub":"三餐與飲食相關","pos":"n.","note":"三餐","kind":"emoji","pic":"🍲"},{"id":106,"en":"dirty","zh":"骯髒的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"👣"},{"id":107,"en":"dishes","zh":"碗盤","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具","kind":"emoji","pic":"🧽"},{"id":108,"en":"doctor","zh":"醫生","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👨‍⚕️"},{"id":109,"en":"dodgeball","zh":"躲避球","theme":"運動、休閒與娛樂","sub":"球類與運動","pos":"n.","note":"運動","kind":"emoji","pic":"🤾"},{"id":110,"en":"doll","zh":"娃娃、玩偶","theme":"運動、休閒與娛樂","sub":"玩具與休閒活動","pos":"n.","note":"玩具","kind":"emoji","pic":"🎎"},{"id":111,"en":"dollar","zh":"(美)元","theme":"其他與抽象概念","sub":"金錢","pos":"n.","note":"金錢單位","kind":"emoji","pic":"💵"},{"id":112,"en":"door","zh":"門","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":null,"kind":"emoji","pic":"🚪"},{"id":113,"en":"Double Tenth Day","zh":"雙十節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"🇹🇼"},{"id":114,"en":"dozen","zh":"一打","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"n.","note":"數量單位","kind":"emoji","pic":"🥚"},{"id":115,"en":"dream","zh":"夢想、作夢","theme":"其他與抽象概念","sub":"抽象概念","pos":"n./v.","note":"亦可作動詞：作夢","kind":"emoji","pic":"🌠"},{"id":116,"en":"dress","zh":"洋裝","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n./v.","note":"名詞：洋裝；亦可作動詞：穿衣","kind":"emoji","pic":"👘"},{"id":117,"en":"drink","zh":"喝","theme":"食物與飲料","sub":"飲食動作與味道","pos":"v.","note":"飲食動作","kind":"emoji","pic":"🥤"},{"id":118,"en":"driver","zh":"司機","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"🚙"},{"id":119,"en":"dry","zh":"乾燥的、乾的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🏜️"},{"id":120,"en":"ear","zh":"耳朵","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👂"},{"id":121,"en":"eat","zh":"吃","theme":"食物與飲料","sub":"飲食動作與味道","pos":"v.","note":"飲食動作","kind":"emoji","pic":"😋"},{"id":122,"en":"elephant","zh":"大象","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🐘"},{"id":123,"en":"eleven","zh":"十一","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"11"},{"id":124,"en":"elf","zh":"小精靈","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":"奇幻人物","kind":"emoji","pic":"🧝"},{"id":125,"en":"e-mail","zh":"電子郵件","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"📧"},{"id":126,"en":"English","zh":"英文、英語","theme":"學校與學習","sub":"學科與語言","pos":"n./adj.","note":"學科／語言","kind":"emoji","pic":"🔤"},{"id":127,"en":"eraser","zh":"橡皮擦、擦子","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"✏️"},{"id":128,"en":"evening","zh":"傍晚、晚上","theme":"時間、星期與季節","sub":"一天時刻","pos":"n.","note":null,"kind":"emoji","pic":"🌆"},{"id":129,"en":"excellent","zh":"傑出的、優秀的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🏆"},{"id":130,"en":"excited","zh":"刺激的、興奮的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"🤩"},{"id":131,"en":"expensive","zh":"昂貴的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"💎"},{"id":132,"en":"eye","zh":"眼睛","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👁️"},{"id":133,"en":"face","zh":"臉","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"😀"},{"id":134,"en":"factory","zh":"工廠","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏭"},{"id":135,"en":"family","zh":"家庭、家人","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":null,"kind":"emoji","pic":"👨‍👩‍👧"},{"id":136,"en":"fan","zh":"電風扇、扇子","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家電","kind":"emoji","pic":"🌀"},{"id":137,"en":"farmer","zh":"農夫","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👨‍🌾"},{"id":138,"en":"fast","zh":"快的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj./adv.","note":"亦可作副詞","kind":"emoji","pic":"🐆"},{"id":139,"en":"Father's Day","zh":"父親節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"👨‍👧"},{"id":140,"en":"favorite","zh":"最愛的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj./n.","note":"亦可作名詞：最愛的人／物","kind":"emoji","pic":"⭐"},{"id":141,"en":"fall","zh":"秋天","theme":"時間、星期與季節","sub":"季節","pos":"n.","note":"季節：秋天","kind":"emoji","pic":"🍂"},{"id":142,"en":"feel","zh":"感覺","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"v.","note":"感受動詞","kind":"emoji","pic":"💗"},{"id":143,"en":"finally","zh":"最後、終於","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"adv.","note":null,"kind":"emoji","pic":"🏁"},{"id":144,"en":"finger","zh":"手指","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👆"},{"id":145,"en":"fish","zh":"魚","theme":"動物","sub":"其他動物","pos":"n.","note":"亦指魚肉（食物）","kind":"emoji","pic":"🐟"},{"id":146,"en":"fisherman","zh":"漁夫","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"🎣"},{"id":147,"en":"five","zh":"五","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"5"},{"id":148,"en":"flower","zh":"花","theme":"自然、天氣與環境","sub":"植物","pos":"n.","note":"植物","kind":"emoji","pic":"🌻"},{"id":149,"en":"food","zh":"食物","theme":"食物與飲料","sub":"三餐與飲食相關","pos":"n.","note":null,"kind":"emoji","pic":"🍛"},{"id":150,"en":"foreigner","zh":"外國人","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":null,"kind":"emoji","pic":"🛂"},{"id":151,"en":"fork","zh":"叉子","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具","kind":"emoji","pic":"🔱"},{"id":152,"en":"four","zh":"四","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"4"},{"id":153,"en":"Friday","zh":"星期五","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"FRI"},{"id":154,"en":"friend","zh":"朋友","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":null,"kind":"emoji","pic":"👯"},{"id":155,"en":"fruit","zh":"水果","theme":"食物與飲料","sub":"水果與蔬菜","pos":"n.","note":null,"kind":"emoji","pic":"🍎"},{"id":156,"en":"giraffe","zh":"長頸鹿","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🦒"},{"id":157,"en":"go","zh":"去","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🚶"},{"id":158,"en":"goodbye","zh":"再見","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"interj.","note":"招呼語","kind":"emoji","pic":"👋"},{"id":159,"en":"grandma","zh":"祖母","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":"家人","kind":"emoji","pic":"👵"},{"id":160,"en":"grandpa","zh":"祖父","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":"家人","kind":"emoji","pic":"👴"},{"id":161,"en":"great","zh":"美好的、偉大的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"👍"},{"id":162,"en":"green","zh":"綠色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#3fa34d"},{"id":163,"en":"guess","zh":"猜","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"🎲"},{"id":164,"en":"garbage","zh":"垃圾","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":"環境","kind":"emoji","pic":"🗑️"},{"id":165,"en":"garden","zh":"花園","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🌷"},{"id":166,"en":"gift","zh":"禮物","theme":"家居、衣物與日常用品","sub":"日常用品","pos":"n.","note":"禮物","kind":"emoji","pic":"🎁"},{"id":167,"en":"glasses","zh":"眼鏡","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物配件","kind":"emoji","pic":"👓"},{"id":168,"en":"glove","zh":"手套","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🧤"},{"id":169,"en":"goat","zh":"山羊","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":null,"kind":"emoji","pic":"🐐"},{"id":170,"en":"grass","zh":"草","theme":"自然、天氣與環境","sub":"植物","pos":"n.","note":"植物","kind":"emoji","pic":"🌿"},{"id":171,"en":"gray","zh":"灰色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#9aa3ab"},{"id":172,"en":"ground","zh":"地面","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🌍"},{"id":173,"en":"hamburger","zh":"漢堡","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🍔"},{"id":174,"en":"hand","zh":"手","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"✋"},{"id":175,"en":"head","zh":"頭","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👤"},{"id":176,"en":"help","zh":"幫助","theme":"日常動作","sub":"日常生活動作","pos":"v./n.","note":"亦可作名詞：幫助","kind":"emoji","pic":"🆘"},{"id":177,"en":"hair","zh":"頭髮","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"💇"},{"id":178,"en":"habit","zh":"習慣","theme":"其他與抽象概念","sub":"抽象概念","pos":"n.","note":"抽象概念","kind":"emoji","pic":"🔄"},{"id":179,"en":"Halloween","zh":"萬聖節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"🎃"},{"id":180,"en":"healthy","zh":"健康的","theme":"感受、特質與狀態","sub":"身體與健康狀態","pos":"adj.","note":"健康狀態","kind":"emoji","pic":"🥗"},{"id":181,"en":"history","zh":"歷史","theme":"學校與學習","sub":"學科與語言","pos":"n.","note":"學科","kind":"emoji","pic":"🏺"},{"id":182,"en":"holiday","zh":"假日、假期","theme":"節日與假期","sub":"生日與假期","pos":"n.","note":"假期","kind":"emoji","pic":"🌴"},{"id":183,"en":"honest","zh":"誠實的、正直的","theme":"感受、特質與狀態","sub":"性格與品格","pos":"adj.","note":null,"kind":"emoji","pic":"😇"},{"id":184,"en":"horse","zh":"馬","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":null,"kind":"emoji","pic":"🐴"},{"id":185,"en":"hospital","zh":"醫院","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏥"},{"id":186,"en":"hot dog","zh":"熱狗","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🌭"},{"id":187,"en":"hotel","zh":"旅館","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏨"},{"id":188,"en":"hundred","zh":"百","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"100"},{"id":189,"en":"hurt","zh":"受傷、危害","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🤕"},{"id":190,"en":"hour","zh":"小時","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n.","note":"時間單位","kind":"emoji","pic":"🕐"},{"id":191,"en":"homework","zh":"家庭作業","theme":"學校與學習","sub":"課業與學習活動","pos":"n.","note":null,"kind":"emoji","pic":"📝"},{"id":192,"en":"hot","zh":"熱的","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"adj.","note":"天氣／溫度","kind":"emoji","pic":"🥵"},{"id":193,"en":"hungry","zh":"飢餓的","theme":"感受、特質與狀態","sub":"身體與健康狀態","pos":"adj.","note":"身體感受","kind":"emoji","pic":"🍽️"},{"id":194,"en":"ice cream","zh":"冰淇淋","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍦"},{"id":195,"en":"important","zh":"重要的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"❗"},{"id":196,"en":"Internet","zh":"網際網路","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"🌐"},{"id":197,"en":"island","zh":"島嶼","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🏝️"},{"id":198,"en":"jacket","zh":"夾克","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🧥"},{"id":199,"en":"jeans","zh":"牛仔褲","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"👖"},{"id":200,"en":"jog","zh":"慢跑","theme":"運動、休閒與娛樂","sub":"球類與運動","pos":"v.","note":"運動","kind":"emoji","pic":"🏃"},{"id":201,"en":"jump","zh":"跳躍","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🦘"},{"id":202,"en":"juice","zh":"果汁","theme":"食物與飲料","sub":"飲料","pos":"n.","note":"飲料","kind":"emoji","pic":"🧃"},{"id":203,"en":"kick","zh":"踢","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"⚽"},{"id":204,"en":"knee","zh":"膝蓋","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"🧎"},{"id":205,"en":"knife","zh":"刀子","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具／工具","kind":"emoji","pic":"🔪"},{"id":206,"en":"kitchen","zh":"廚房","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家中房間","kind":"emoji","pic":"🥘"},{"id":207,"en":"kite","zh":"風箏","theme":"運動、休閒與娛樂","sub":"玩具與休閒活動","pos":"n.","note":"玩具／休閒","kind":"emoji","pic":"🪁"},{"id":208,"en":"lake","zh":"湖泊","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🏞️"},{"id":209,"en":"late","zh":"遲到的","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"adj./adv.","note":"時間；亦可作副詞","kind":"emoji","pic":"⌛"},{"id":210,"en":"leg","zh":"腿","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"🦵"},{"id":211,"en":"like","zh":"喜歡、像","theme":"日常動作","sub":"心理與其他動作","pos":"v./prep.","note":"動詞：喜歡；亦可作介詞：像","kind":"emoji","pic":"❤️"},{"id":212,"en":"lion","zh":"獅子","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🦁"},{"id":213,"en":"living room","zh":"客廳（起居室）","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":"家中房間","kind":"emoji","pic":"🏠"},{"id":214,"en":"lunch","zh":"午餐","theme":"食物與飲料","sub":"三餐與飲食相關","pos":"n.","note":"三餐","kind":"emoji","pic":"🍱"},{"id":215,"en":"laugh","zh":"笑","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"😂"},{"id":216,"en":"lazy","zh":"懶惰的","theme":"感受、特質與狀態","sub":"性格與品格","pos":"adj.","note":null,"kind":"emoji","pic":"🦥"},{"id":217,"en":"left","zh":"左邊、剩下的","theme":"場所、交通與方位","sub":"方位與交通概念","pos":"adj./n./adv.","note":"方位；亦指剩下的","kind":"emoji","pic":"⬅️"},{"id":218,"en":"library","zh":"圖書館","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🏛️"},{"id":219,"en":"listen","zh":"聽","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"🎧"},{"id":220,"en":"lonely","zh":"孤獨的、單獨的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"😔"},{"id":221,"en":"lucky","zh":"幸運的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🍀"},{"id":222,"en":"many","zh":"很多","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"det./adj.","note":"數量詞：很多","kind":"emoji","pic":"♾️"},{"id":223,"en":"marker","zh":"麥克筆、白板筆、彩色筆","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"🖍️"},{"id":224,"en":"math","zh":"數學","theme":"學校與學習","sub":"學科與語言","pos":"n.","note":"學科","kind":"emoji","pic":"🧮"},{"id":225,"en":"milk","zh":"牛奶","theme":"食物與飲料","sub":"飲料","pos":"n.","note":"飲料","kind":"emoji","pic":"🥛"},{"id":226,"en":"Monday","zh":"星期一","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"MON"},{"id":227,"en":"monkey","zh":"猴子","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🐵"},{"id":228,"en":"morning","zh":"早上","theme":"時間、星期與季節","sub":"一天時刻","pos":"n.","note":null,"kind":"emoji","pic":"🌅"},{"id":229,"en":"mouse","zh":"老鼠、滑鼠","theme":"動物","sub":"其他動物","pos":"n.","note":"亦指電腦滑鼠","kind":"emoji","pic":"🐭"},{"id":230,"en":"mouth","zh":"嘴巴","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👄"},{"id":231,"en":"music","zh":"音樂","theme":"運動、休閒與娛樂","sub":"音樂與表演","pos":"n.","note":null,"kind":"emoji","pic":"🎵"},{"id":232,"en":"machine","zh":"機器","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":null,"kind":"emoji","pic":"⚙️"},{"id":233,"en":"medicine","zh":"藥","theme":"身體與健康","sub":"健康與醫療","pos":"n.","note":"健康","kind":"emoji","pic":"💊"},{"id":234,"en":"menu","zh":"菜單","theme":"食物與飲料","sub":"三餐與飲食相關","pos":"n.","note":null,"kind":"emoji","pic":"🧾"},{"id":235,"en":"minute","zh":"分鐘","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n.","note":"時間單位","kind":"emoji","pic":"⏱️"},{"id":236,"en":"mistake","zh":"錯誤","theme":"其他與抽象概念","sub":"抽象概念","pos":"n.","note":"抽象概念","kind":"emoji","pic":"❌"},{"id":237,"en":"Moon Festival","zh":"中秋節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日；原 PDF 欄位截斷，已補正為 Moon Festival","kind":"emoji","pic":"🥮"},{"id":238,"en":"Mother's Day","zh":"母親節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"💐"},{"id":239,"en":"money","zh":"錢、金錢","theme":"其他與抽象概念","sub":"金錢","pos":"n.","note":"金錢","kind":"emoji","pic":"💰"},{"id":240,"en":"mountain","zh":"山、山脈","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"⛰️"},{"id":241,"en":"movie","zh":"電影","theme":"運動、休閒與娛樂","sub":"影視、圖像與故事","pos":"n.","note":null,"kind":"emoji","pic":"🎬"},{"id":242,"en":"museum","zh":"博物館","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🖼️"},{"id":243,"en":"neck","zh":"頸部, 脖子","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"🧣"},{"id":244,"en":"New Year's Day","zh":"新年（元旦）","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日；原 PDF 欄位截斷，已補正為 New Year's Day","kind":"emoji","pic":"🎆"},{"id":245,"en":"noodle","zh":"麵條","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🍜"},{"id":246,"en":"north","zh":"北方、北方的、北部的","theme":"場所、交通與方位","sub":"方位與交通概念","pos":"n./adj.","note":"方位","kind":"emoji","pic":"⬆️"},{"id":247,"en":"name","zh":"名字","theme":"其他與抽象概念","sub":"抽象概念","pos":"n.","note":null,"kind":"emoji","pic":"📛"},{"id":248,"en":"new","zh":"新的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🆕"},{"id":249,"en":"night","zh":"夜晚","theme":"時間、星期與季節","sub":"一天時刻","pos":"n.","note":null,"kind":"emoji","pic":"🌙"},{"id":250,"en":"notebook","zh":"筆記本、筆電","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":"亦指筆記型電腦","kind":"emoji","pic":"📓"},{"id":251,"en":"nose","zh":"鼻子","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"👃"},{"id":252,"en":"number","zh":"號碼","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"n.","note":"號碼／數字","kind":"emoji","pic":"#️⃣"},{"id":253,"en":"nurse","zh":"護士","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👩‍⚕️"},{"id":254,"en":"office","zh":"辦公室","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":null,"kind":"emoji","pic":"🏢"},{"id":255,"en":"old","zh":"老的、舊的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🕰️"},{"id":256,"en":"open","zh":"打開","theme":"日常動作","sub":"日常生活動作","pos":"v./adj.","note":"動詞：打開；亦可作形容詞：開著的","kind":"emoji","pic":"🔓"},{"id":257,"en":"orange","zh":"柳橙、橘色的","theme":"食物與飲料","sub":"水果與蔬菜","pos":"n./adj.","note":"名詞：柳橙；形容詞：橘色的","kind":"emoji","pic":"🍊"},{"id":258,"en":"page","zh":"頁、頁數","theme":"學校與學習","sub":"課業與學習活動","pos":"n.","note":null,"kind":"emoji","pic":"📄"},{"id":259,"en":"pants","zh":"褲子","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🩳"},{"id":260,"en":"parents","zh":"雙親","theme":"人物、家庭與職業","sub":"家人與家庭","pos":"n.","note":"家人","kind":"emoji","pic":"👨‍👩‍👦"},{"id":261,"en":"pet","zh":"寵物","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":"寵物","kind":"emoji","pic":"🐶"},{"id":262,"en":"picnic","zh":"郊遊、野餐","theme":"運動、休閒與娛樂","sub":"玩具與休閒活動","pos":"n./v.","note":"休閒活動","kind":"emoji","pic":"🏕️"},{"id":263,"en":"picture","zh":"圖畫、照片","theme":"運動、休閒與娛樂","sub":"影視、圖像與故事","pos":"n.","note":"圖畫／照片","kind":"emoji","pic":"📸"},{"id":264,"en":"playground","zh":"操場、遊樂場","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🛝"},{"id":265,"en":"police station","zh":"警察局","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🚓"},{"id":266,"en":"popcorn","zh":"爆玉米花","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍿"},{"id":267,"en":"popular","zh":"受歡迎的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🌟"},{"id":268,"en":"pork","zh":"豬肉","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🐷"},{"id":269,"en":"post office","zh":"郵局","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"📮"},{"id":270,"en":"problem","zh":"問題、困難","theme":"其他與抽象概念","sub":"抽象概念","pos":"n.","note":"抽象概念","kind":"emoji","pic":"🧩"},{"id":271,"en":"pull","zh":"拉","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🧲"},{"id":272,"en":"push","zh":"推","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🫸"},{"id":273,"en":"park","zh":"公園","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🌳"},{"id":274,"en":"pencil case","zh":"鉛筆盒","theme":"學校與學習","sub":"文具與教室用品","pos":"n.","note":null,"kind":"emoji","pic":"🖊️"},{"id":275,"en":"piano","zh":"鋼琴","theme":"運動、休閒與娛樂","sub":"音樂與表演","pos":"n.","note":"樂器","kind":"emoji","pic":"🎹"},{"id":276,"en":"pink","zh":"粉紅色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#f6a9c0"},{"id":277,"en":"pizza","zh":"比薩","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🍕"},{"id":278,"en":"play","zh":"玩、播放","theme":"運動、休閒與娛樂","sub":"玩具與休閒活動","pos":"v.","note":"休閒活動","kind":"emoji","pic":"🎭"},{"id":279,"en":"please","zh":"請、拜託","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"adv./interj.","note":"禮貌用語","kind":"emoji","pic":"🥺"},{"id":280,"en":"police officer","zh":"警察","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👮"},{"id":281,"en":"purple","zh":"紫色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#8b5cf6"},{"id":282,"en":"question","zh":"問題","theme":"學校與學習","sub":"課業與學習活動","pos":"n.","note":null,"kind":"emoji","pic":"❓"},{"id":283,"en":"queen","zh":"皇后","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":null,"kind":"emoji","pic":"👸"},{"id":284,"en":"quiet","zh":"安靜的、安靜","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🤫"},{"id":285,"en":"quiz","zh":"小考、測驗","theme":"學校與學習","sub":"課業與學習活動","pos":"n.","note":null,"kind":"emoji","pic":"🎯"},{"id":286,"en":"radio","zh":"廣播","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"📻"},{"id":287,"en":"rainbow","zh":"彩虹","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"n.","note":"天氣／自然","kind":"emoji","pic":"🌈"},{"id":288,"en":"restaurant","zh":"餐廳","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🍴"},{"id":289,"en":"right","zh":"右邊、正確的","theme":"場所、交通與方位","sub":"方位與交通概念","pos":"adj./n.","note":"方位：右邊；亦指正確的","kind":"emoji","pic":"➡️"},{"id":290,"en":"river","zh":"河流","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🛶"},{"id":291,"en":"road","zh":"路","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":null,"kind":"emoji","pic":"🛣️"},{"id":292,"en":"run","zh":"跑","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"👟"},{"id":293,"en":"rabbit","zh":"兔子","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":null,"kind":"emoji","pic":"🐰"},{"id":294,"en":"read","zh":"讀","theme":"學校與學習","sub":"課業與學習活動","pos":"v.","note":"學習動作","kind":"emoji","pic":"📖"},{"id":295,"en":"red","zh":"紅色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#e2483d"},{"id":296,"en":"restroom","zh":"廁所","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🚻"},{"id":297,"en":"rice","zh":"飯、米","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🍚"},{"id":298,"en":"robot","zh":"機器人","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"🤖"},{"id":299,"en":"sad","zh":"悲傷的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"😞"},{"id":300,"en":"sandwich","zh":"三明治","theme":"食物與飲料","sub":"主食與肉類","pos":"n.","note":null,"kind":"emoji","pic":"🥪"},{"id":301,"en":"Saturday","zh":"星期六","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"SAT"},{"id":302,"en":"school","zh":"學校","theme":"學校與學習","sub":"校園場所","pos":"n.","note":"學校","kind":"emoji","pic":"🏫"},{"id":303,"en":"sea","zh":"海、海洋","theme":"自然、天氣與環境","sub":"自然景物與環境","pos":"n.","note":null,"kind":"emoji","pic":"🌊"},{"id":304,"en":"see","zh":"看","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"👀"},{"id":305,"en":"short","zh":"矮的、短的","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"📏"},{"id":306,"en":"sick","zh":"生病的","theme":"身體與健康","sub":"健康與醫療","pos":"adj.","note":"健康狀態","kind":"emoji","pic":"🤒"},{"id":307,"en":"sing","zh":"唱","theme":"運動、休閒與娛樂","sub":"音樂與表演","pos":"v.","note":"休閒活動","kind":"emoji","pic":"🎤"},{"id":308,"en":"skirt","zh":"裙子","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"👗"},{"id":309,"en":"sleep","zh":"睡覺","theme":"日常動作","sub":"日常生活動作","pos":"v./n.","note":"日常活動","kind":"emoji","pic":"😴"},{"id":310,"en":"smell","zh":"聞、氣味","theme":"日常動作","sub":"溝通與感官動作","pos":"v./n.","note":"動詞：聞；名詞：氣味","kind":"emoji","pic":"🌹"},{"id":311,"en":"snack","zh":"點心","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":"點心","kind":"emoji","pic":"🍟"},{"id":312,"en":"some","zh":"一些","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"det.","note":"限定詞：一些","kind":"emoji","pic":"📦"},{"id":313,"en":"sorry","zh":"難過的、抱歉的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj./interj.","note":"亦作感嘆／道歉用語","kind":"emoji","pic":"🙇"},{"id":314,"en":"Sunday","zh":"星期日","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"SUN"},{"id":315,"en":"scooter","zh":"輕型摩托車","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":"交通工具","kind":"emoji","pic":"🛵"},{"id":316,"en":"safe","zh":"安全的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🦺"},{"id":317,"en":"salad","zh":"沙拉","theme":"食物與飲料","sub":"水果與蔬菜","pos":"n.","note":null,"kind":"emoji","pic":"🥙"},{"id":318,"en":"salty","zh":"鹹的","theme":"食物與飲料","sub":"飲食動作與味道","pos":"adj.","note":"食物味道","kind":"emoji","pic":"🧂"},{"id":319,"en":"same","zh":"相同的、一樣的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🟰"},{"id":320,"en":"student","zh":"學生","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":"身分","kind":"emoji","pic":"🧑‍🎓"},{"id":321,"en":"season","zh":"季節","theme":"時間、星期與季節","sub":"季節","pos":"n.","note":"季節總稱","kind":"emoji","pic":"🍁"},{"id":322,"en":"shape","zh":"形狀","theme":"顏色、數字與形狀","sub":"形狀","pos":"n.","note":"形狀","kind":"shapes"},{"id":323,"en":"share","zh":"分享","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🤲"},{"id":324,"en":"sheep","zh":"綿羊","theme":"動物","sub":"寵物與家養動物","pos":"n.","note":null,"kind":"emoji","pic":"🐑"},{"id":325,"en":"ship","zh":"大船","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":"交通工具","kind":"emoji","pic":"🚢"},{"id":326,"en":"shirt","zh":"襯衫","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"👔"},{"id":327,"en":"shoe","zh":"鞋子","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物；通常作 shoes","kind":"emoji","pic":"👞"},{"id":328,"en":"shop","zh":"商店","theme":"場所、交通與方位","sub":"場所與建築","pos":"n./v.","note":"名詞：商店；亦可作動詞：購物","kind":"emoji","pic":"🛍️"},{"id":329,"en":"shopkeeper","zh":"店主","theme":"人物、家庭與職業","sub":"職業","pos":"n.","note":"職業","kind":"emoji","pic":"👩‍💼"},{"id":330,"en":"shoulder","zh":"肩膀","theme":"身體與健康","sub":"身體部位","pos":"n.","note":null,"kind":"emoji","pic":"🤷"},{"id":331,"en":"shy","zh":"害羞的","theme":"感受、特質與狀態","sub":"性格與品格","pos":"adj.","note":null,"kind":"emoji","pic":"🙈"},{"id":332,"en":"slow","zh":"慢的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🐌"},{"id":333,"en":"smile","zh":"微笑","theme":"日常動作","sub":"溝通與感官動作","pos":"v./n.","note":"亦可作名詞：微笑","kind":"emoji","pic":"😊"},{"id":334,"en":"smoke","zh":"吸煙、煙","theme":"日常動作","sub":"日常生活動作","pos":"v./n.","note":"動詞：吸煙；名詞：煙","kind":"emoji","pic":"🌫️"},{"id":335,"en":"snake","zh":"蛇","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🐍"},{"id":336,"en":"snowy","zh":"下雪的","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"adj.","note":"天氣","kind":"emoji","pic":"🌨️"},{"id":337,"en":"sock","zh":"短襪","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🧦"},{"id":338,"en":"song","zh":"歌曲","theme":"運動、休閒與娛樂","sub":"音樂與表演","pos":"n.","note":null,"kind":"emoji","pic":"🎶"},{"id":339,"en":"sound","zh":"聲響、聽起來","theme":"其他與抽象概念","sub":"抽象概念","pos":"n./v.","note":"名詞：聲響；動詞：聽起來","kind":"emoji","pic":"🔊"},{"id":340,"en":"south","zh":"南方、南方的、南部的","theme":"場所、交通與方位","sub":"方位與交通概念","pos":"n./adj.","note":"方位","kind":"emoji","pic":"⬇️"},{"id":341,"en":"speak","zh":"說話","theme":"日常動作","sub":"溝通與感官動作","pos":"v.","note":null,"kind":"emoji","pic":"🗣️"},{"id":342,"en":"spoon","zh":"湯匙","theme":"家居、衣物與日常用品","sub":"餐具與容器","pos":"n.","note":"餐具","kind":"emoji","pic":"🥄"},{"id":343,"en":"spring","zh":"春天、泉水","theme":"時間、星期與季節","sub":"季節","pos":"n.","note":"季節：春天；亦指泉水","kind":"emoji","pic":"🌱"},{"id":344,"en":"story","zh":"故事","theme":"運動、休閒與娛樂","sub":"影視、圖像與故事","pos":"n.","note":"故事","kind":"emoji","pic":"📜"},{"id":345,"en":"stranger","zh":"陌生人","theme":"人物、家庭與職業","sub":"人物與身分","pos":"n.","note":null,"kind":"emoji","pic":"🕵️"},{"id":346,"en":"street","zh":"街道","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":null,"kind":"emoji","pic":"🏘️"},{"id":347,"en":"successful","zh":"成功的","theme":"感受、特質與狀態","sub":"性質、評價與狀態","pos":"adj.","note":null,"kind":"emoji","pic":"🎉"},{"id":348,"en":"sugar","zh":"糖","theme":"食物與飲料","sub":"點心、甜食與調味","pos":"n.","note":null,"kind":"emoji","pic":"🍯"},{"id":349,"en":"summer","zh":"夏天","theme":"時間、星期與季節","sub":"季節","pos":"n.","note":"季節","kind":"emoji","pic":"🌞"},{"id":350,"en":"supermarket","zh":"超級市場","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🛒"},{"id":351,"en":"surprised","zh":"驚訝的","theme":"感受、特質與狀態","sub":"情緒與感受","pos":"adj.","note":null,"kind":"emoji","pic":"😲"},{"id":352,"en":"sweater","zh":"毛衣","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🧶"},{"id":353,"en":"swim","zh":"游泳","theme":"運動、休閒與娛樂","sub":"球類與運動","pos":"v.","note":"運動","kind":"emoji","pic":"🏊"},{"id":354,"en":"Taiwan","zh":"台灣","theme":"場所、交通與方位","sub":"地點與道路","pos":"n.","note":"地名","kind":"emoji","pic":"🧋"},{"id":355,"en":"taxi","zh":"計程車","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":"交通工具","kind":"emoji","pic":"🚕"},{"id":356,"en":"Teacher's Day","zh":"教師節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"👩‍🏫"},{"id":357,"en":"telephone","zh":"電話","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"☎️"},{"id":358,"en":"television","zh":"電視","theme":"家居、衣物與日常用品","sub":"科技用品","pos":"n.","note":"科技用品","kind":"emoji","pic":"📺"},{"id":359,"en":"Thanksgiving","zh":"感恩節","theme":"節日與假期","sub":"節日","pos":"n.","note":"節日","kind":"emoji","pic":"🦃"},{"id":360,"en":"thirsty","zh":"口渴的","theme":"感受、特質與狀態","sub":"身體與健康狀態","pos":"adj.","note":"身體感受","kind":"emoji","pic":"💧"},{"id":361,"en":"thousand","zh":"千","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"1,000"},{"id":362,"en":"tomorrow","zh":"明天","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n./adv.","note":"亦可作副詞","kind":"emoji","pic":"📆"},{"id":363,"en":"traffic","zh":"交通","theme":"場所、交通與方位","sub":"方位與交通概念","pos":"n.","note":"交通","kind":"emoji","pic":"🚦"},{"id":364,"en":"train station","zh":"火車站","theme":"場所、交通與方位","sub":"場所與建築","pos":"n.","note":"場所","kind":"emoji","pic":"🚉"},{"id":365,"en":"truck","zh":"卡車、貨車","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":"交通工具","kind":"emoji","pic":"🚚"},{"id":366,"en":"typhoon","zh":"颱風","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"n.","note":"天氣","kind":"emoji","pic":"🌪️"},{"id":367,"en":"ten","zh":"十","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"10"},{"id":368,"en":"three","zh":"三","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"3"},{"id":369,"en":"Thursday","zh":"星期四","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"THU"},{"id":370,"en":"tiger","zh":"老虎","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🐯"},{"id":371,"en":"tired","zh":"疲倦的","theme":"感受、特質與狀態","sub":"身體與健康狀態","pos":"adj.","note":null,"kind":"emoji","pic":"😪"},{"id":372,"en":"today","zh":"今天","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n./adv.","note":"亦可作副詞","kind":"emoji","pic":"📌"},{"id":373,"en":"train","zh":"火車","theme":"場所、交通與方位","sub":"交通工具","pos":"n.","note":"交通工具","kind":"emoji","pic":"🚂"},{"id":374,"en":"tree","zh":"樹","theme":"自然、天氣與環境","sub":"植物","pos":"n.","note":"植物","kind":"emoji","pic":"🌲"},{"id":375,"en":"Tuesday","zh":"星期二","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"TUE"},{"id":376,"en":"twelve","zh":"十二","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"12"},{"id":377,"en":"two","zh":"二","theme":"顏色、數字與形狀","sub":"數字與數量","pos":"num.","note":"數字","kind":"num","num":"2"},{"id":378,"en":"umbrella","zh":"雨傘","theme":"家居、衣物與日常用品","sub":"日常用品","pos":"n.","note":"日用品","kind":"emoji","pic":"☂️"},{"id":379,"en":"uniform","zh":"制服","theme":"家居、衣物與日常用品","sub":"衣物與配件","pos":"n.","note":"衣物","kind":"emoji","pic":"🎽"},{"id":380,"en":"vacation","zh":"假期","theme":"節日與假期","sub":"生日與假期","pos":"n.","note":"假期","kind":"emoji","pic":"🧳"},{"id":381,"en":"vegetable","zh":"蔬菜","theme":"食物與飲料","sub":"水果與蔬菜","pos":"n.","note":null,"kind":"emoji","pic":"🥦"},{"id":382,"en":"walk","zh":"走路","theme":"日常動作","sub":"移動與身體動作","pos":"v.","note":null,"kind":"emoji","pic":"🦶"},{"id":383,"en":"want","zh":"想要、需要","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🙏"},{"id":384,"en":"wash","zh":"清洗","theme":"日常動作","sub":"日常生活動作","pos":"v.","note":null,"kind":"emoji","pic":"🧼"},{"id":385,"en":"watch","zh":"看、手錶","theme":"日常動作","sub":"溝通與感官動作","pos":"v./n.","note":"動詞：看；名詞：手錶","kind":"emoji","pic":"⌚"},{"id":386,"en":"water","zh":"水","theme":"食物與飲料","sub":"飲料","pos":"n.","note":"飲料／水","kind":"emoji","pic":"🚰"},{"id":387,"en":"weather","zh":"天氣","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"n.","note":"天氣","kind":"emoji","pic":"🌦️"},{"id":388,"en":"Wednesday","zh":"星期三","theme":"時間、星期與季節","sub":"星期","pos":"n.","note":"星期","kind":"week","abbr":"WED"},{"id":389,"en":"week","zh":"星期、週","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n.","note":"時間單位","kind":"emoji","pic":"🗓️"},{"id":390,"en":"weekend","zh":"週末","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n.","note":"時間","kind":"emoji","pic":"🎮"},{"id":391,"en":"what","zh":"什麼","theme":"其他與抽象概念","sub":"功能詞與日常用語","pos":"pron.","note":"疑問代名詞：什麼","kind":"emoji","pic":"❔"},{"id":392,"en":"white","zh":"白色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#ffffff"},{"id":393,"en":"window","zh":"窗戶","theme":"家居、衣物與日常用品","sub":"房間、家具與家電","pos":"n.","note":null,"kind":"emoji","pic":"🪟"},{"id":394,"en":"windy","zh":"多風的、有風的、風大的","theme":"自然、天氣與環境","sub":"天氣與溫度","pos":"adj.","note":"天氣","kind":"emoji","pic":"🌬️"},{"id":395,"en":"winter","zh":"冬天","theme":"時間、星期與季節","sub":"季節","pos":"n.","note":"季節","kind":"emoji","pic":"⛄"},{"id":396,"en":"write","zh":"寫","theme":"學校與學習","sub":"課業與學習活動","pos":"v.","note":"學習動作","kind":"emoji","pic":"✍️"},{"id":397,"en":"yellow","zh":"黃色","theme":"顏色、數字與形狀","sub":"顏色","pos":"adj./n.","note":"顏色詞","kind":"color","hex":"#f7c948"},{"id":398,"en":"yesterday","zh":"昨天","theme":"時間、星期與季節","sub":"日期與時間概念","pos":"n./adv.","note":"亦可作副詞","kind":"emoji","pic":"⏪"},{"id":399,"en":"young","zh":"年輕","theme":"感受、特質與狀態","sub":"外觀與大小年齡","pos":"adj.","note":null,"kind":"emoji","pic":"🐣"},{"id":400,"en":"zebra","zh":"斑馬","theme":"動物","sub":"野生動物","pos":"n.","note":null,"kind":"emoji","pic":"🦓"}];
+      var THEME_SHORT = {
+        "人物、家庭與職業":"人物與家庭","身體與健康":"身體與健康","動物":"動物","食物與飲料":"食物與飲料",
+        "顏色、數字與形狀":"顏色・數字・形狀","時間、星期與季節":"時間與季節","節日與假期":"節日與假期",
+        "學校與學習":"學校與學習","家居、衣物與日常用品":"家居與衣物","場所、交通與方位":"場所與交通",
+        "自然、天氣與環境":"自然與天氣","運動、休閒與娛樂":"運動與休閒","日常動作":"日常動作",
+        "感受、特質與狀態":"感受與特質","其他與抽象概念":"抽象概念"
+      };
+      var THEME_COLOR = {
+        "人物、家庭與職業":"#c2255c","身體與健康":"#e67700","動物":"#2b8a3e","食物與飲料":"#d9480f",
+        "顏色、數字與形狀":"#6741d9","時間、星期與季節":"#1971c2","節日與假期":"#e03131",
+        "學校與學習":"#0b7285","家居、衣物與日常用品":"#862e9c","場所、交通與方位":"#21867a",
+        "自然、天氣與環境":"#66a80f","運動、休閒與娛樂":"#f08c00","日常動作":"#1098ad",
+        "感受、特質與狀態":"#a61e4d","其他與抽象概念":"#5f3dc4"
+      };
+      var SPEAK_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6.5 9H3v6h3.5L11 19V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg>';
+
+      var state = {
+        theme: "全部", hardOnly: false, query: "",
+        view: "study", startSide: "en",
+        deck: [], idx: 0, flipped: false,
+        marks: {} // id -> "known" | "hard"
+      };
+
+      function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+      function picHTML(w, small){
+        var cls = small ? "stage small" : "stage";
+        var color = THEME_COLOR[w.theme] || "#888";
+        var style = 'background:' + color + '1f;';
+        var inner = "";
+        if (w.kind === "emoji") inner = '<div class="pic-emoji" aria-hidden="true">' + w.pic + '</div>';
+        else if (w.kind === "color") inner = '<div class="pic-swatch" style="background:' + w.hex + '" role="img" aria-label="' + esc(w.zh) + '"></div>';
+        else if (w.kind === "num") inner = '<div class="pic-num">' + esc(w.num) + '</div>';
+        else if (w.kind === "week") inner = '<div class="pic-week"><div class="band"><i></i><i></i><i></i></div><div class="abbr">' + esc(w.abbr) + '</div></div>';
+        else if (w.kind === "circle") inner = '<svg width="' + (small?84:132) + '" height="' + (small?84:132) + '" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="none" stroke="' + color + '" stroke-width="7"/></svg>';
+        else if (w.kind === "shapes") inner = '<svg width="' + (small?110:170) + '" height="' + (small?62:96) + '" viewBox="0 0 170 96" aria-hidden="true"><circle cx="30" cy="48" r="24" fill="' + color + '"/><rect x="66" y="24" width="48" height="48" rx="7" fill="#f08c00"/><path d="M143 22 L167 74 L119 74 Z" fill="#1971c2"/></svg>';
+        return '<div class="' + cls + '" style="' + style + '">' + inner + '</div>';
+      }
+
+      function currentDeck(){
+        var q = state.query.trim().toLowerCase();
+        return WORDS.filter(function(w){
+          if (state.theme !== "全部" && w.theme !== state.theme) return false;
+          if (state.hardOnly && state.marks[w.id] !== "hard") return false;
+          if (q && w.en.toLowerCase().indexOf(q) === -1 && w.zh.indexOf(state.query.trim()) === -1) return false;
+          return true;
+        });
+      }
+
+      function faceHTML(w, side){
+        // side: "q" question face, "a" answer face
+        var color = THEME_COLOR[w.theme] || "#888";
+        var mark = state.marks[w.id];
+        var top = '<div class="face-top">'
+          + '<span class="num-badge">No. ' + w.id + '</span>'
+          + '<span class="theme-tag" style="background:' + color + '">' + esc(THEME_SHORT[w.theme] || w.theme) + '</span>'
+          + '<span class="mark-badge ' + (mark || "") + '">' + (mark === "known" ? "我會了" : mark === "hard" ? "還不熟" : "") + '</span>'
+          + '</div>';
+        var isEnFront = state.startSide === "en";
+        var showEn = (side === "q") === isEnFront;
+        var body;
+        if (showEn) {
+          body = picHTML(w, false)
+            + '<div class="word-zone"><div class="word-en en">' + esc(w.en) + '</div>'
+            + '<div><span class="pos-tag">' + esc(w.pos) + '</span></div></div>'
+            + '<button class="speak-btn" type="button" data-speak="' + esc(w.en) + '" aria-label="播放 ' + esc(w.en) + ' 的發音">' + SPEAK_SVG + '</button>'
+            + '<div class="flip-hint">' + (side === "q" ? "點卡片翻面，看中文意思" : "點卡片翻回正面") + '</div>';
+        } else {
+          body = picHTML(w, false)
+            + '<div class="word-zone"><div class="word-zh">' + esc(w.zh) + '</div>'
+            + '<div class="sub-line">' + esc(w.theme) + ' · ' + esc(w.sub) + '</div>'
+            + (w.note ? '<div class="note-line">' + esc(w.note) + '</div>' : '')
+            + '</div>'
+            + '<div class="flip-hint">' + (side === "q" ? "先想想看英文怎麼說，再點卡片翻面" : "點卡片翻回正面") + '</div>';
+        }
+        return top + body;
+      }
+
+      function renderCard(){
+        var card = document.getElementById("mainCard");
+        var empty = document.getElementById("emptyBox");
+        var controls = document.getElementById("controls");
+        if (!state.deck.length) {
+          card.classList.add("hidden"); empty.classList.remove("hidden"); controls.classList.add("hidden");
+          document.getElementById("counter").innerHTML = '0 <span>/ 0</span>';
+          document.getElementById("progressBar").style.width = "0%";
+          return;
+        }
+        card.classList.remove("hidden"); empty.classList.add("hidden"); controls.classList.remove("hidden");
+        if (state.idx >= state.deck.length) state.idx = state.deck.length - 1;
+        if (state.idx < 0) state.idx = 0;
+        var w = state.deck[state.idx];
+        card.classList.toggle("flipped", state.flipped);
+        card.innerHTML = '<div class="face front">' + faceHTML(w, "q") + '</div><div class="face back">' + faceHTML(w, "a") + '</div>';
+        document.getElementById("counter").innerHTML = (state.idx + 1) + ' <span>/ ' + state.deck.length + ' 張</span>';
+        document.getElementById("progressBar").style.width = ((state.idx + 1) / state.deck.length * 100) + "%";
+        document.getElementById("flipBtn").textContent = state.flipped ? "翻回正面" : (state.startSide === "en" ? "翻面看中文" : "翻面看英文");
+        var mark = state.marks[w.id];
+        document.getElementById("hardBtn").classList.toggle("on", mark === "hard");
+        document.getElementById("knownBtn").classList.toggle("on", mark === "known");
+        bindSpeak(card);
+      }
+
+      function renderGrid(){
+        var grid = document.getElementById("grid");
+        var empty = document.getElementById("gridEmpty");
+        if (!state.deck.length) { grid.innerHTML = ""; empty.classList.remove("hidden"); return; }
+        empty.classList.add("hidden");
+        var isEnFront = state.startSide === "en";
+        grid.innerHTML = state.deck.map(function(w){
+          var color = THEME_COLOR[w.theme] || "#888";
+          var mark = state.marks[w.id];
+          var front, back;
+          if (isEnFront) {
+            front = picHTML(w, true) + '<div class="m-en en">' + esc(w.en) + '</div>';
+            back = '<div class="m-zh">' + esc(w.zh) + '</div><div class="m-sub">' + esc(w.en) + ' · ' + esc(w.pos) + '</div>';
+          } else {
+            front = picHTML(w, true) + '<div class="m-zh">' + esc(w.zh) + '</div>';
+            back = '<div class="m-en en">' + esc(w.en) + '</div><div class="m-sub">' + esc(w.pos) + ' · ' + esc(w.sub) + '</div>';
+          }
+          return '<div class="mini-scene"><div class="mini" data-id="' + w.id + '" role="button" tabindex="0" aria-label="' + esc(w.en) + ' 單字卡">'
+            + '<div class="face front"><span class="m-num">No. ' + w.id + '</span><span class="m-dot ' + (mark || "") + '"></span>' + front + '</div>'
+            + '<div class="face back"><span class="m-num">No. ' + w.id + '</span><span class="m-dot ' + (mark || "") + '"></span>' + back + '</div>'
+            + '</div></div>';
+        }).join("");
+        grid.querySelectorAll(".mini").forEach(function(el){
+          function flip(){ el.classList.toggle("flipped"); }
+          el.addEventListener("click", flip);
+          el.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
+        });
+      }
+
+      function renderStats(){
+        var k = 0, h = 0;
+        Object.keys(state.marks).forEach(function(id){ if (state.marks[id] === "known") k++; else if (state.marks[id] === "hard") h++; });
+        document.getElementById("statKnown").textContent = k;
+        document.getElementById("statHard").textContent = h;
+      }
+
+      function refresh(keepIdx){
+        state.deck = currentDeck();
+        if (!keepIdx) { state.idx = 0; state.flipped = false; }
+        renderCard(); renderGrid(); renderStats();
+      }
+
+      function speak(text, btn){
+        try {
+          if (!("speechSynthesis" in window)) return;
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = "en-US"; u.rate = 0.88;
+          if (btn) { btn.classList.add("playing"); u.onend = u.onerror = function(){ btn.classList.remove("playing"); }; }
+          window.speechSynthesis.speak(u);
+        } catch (e) { /* 發音不支援時靜默 */ }
+      }
+      function bindSpeak(scope){
+        scope.querySelectorAll("[data-speak]").forEach(function(btn){
+          btn.addEventListener("click", function(e){ e.stopPropagation(); speak(btn.getAttribute("data-speak"), btn); });
+        });
+      }
+
+      // ---------- 主題 chips ----------
+      (function buildChips(){
+        var box = document.getElementById("themeChips");
+        var themes = ["全部"].concat(Object.keys(THEME_SHORT));
+        themes.forEach(function(t){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip" + (t === "全部" ? " on" : "");
+          b.setAttribute("data-theme", t);
+          b.innerHTML = (t === "全部" ? "" : '<span class="dot" style="background:' + THEME_COLOR[t] + '"></span>') + esc(t === "全部" ? "全部 400 字" : THEME_SHORT[t]);
+          b.addEventListener("click", function(){
+            state.theme = t;
+            box.querySelectorAll(".chip[data-theme]").forEach(function(c){ c.classList.toggle("on", c === b); });
+            refresh(false);
+          });
+          box.appendChild(b);
+        });
+        var hard = document.createElement("button");
+        hard.type = "button"; hard.className = "chip hardchip"; hard.textContent = "只看還不熟";
+        hard.addEventListener("click", function(){
+          state.hardOnly = !state.hardOnly;
+          hard.classList.toggle("on", state.hardOnly);
+          refresh(false);
+        });
+        box.appendChild(hard);
+      })();
+
+      // ---------- 事件 ----------
+      var mainCard = document.getElementById("mainCard");
+      function doFlip(){ if (!state.deck.length) return; state.flipped = !state.flipped; renderCard(); }
+      mainCard.addEventListener("click", doFlip);
+      mainCard.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); doFlip(); } });
+      document.getElementById("flipBtn").addEventListener("click", doFlip);
+      document.getElementById("prevBtn").addEventListener("click", function(){ if (!state.deck.length) return; state.idx = (state.idx - 1 + state.deck.length) % state.deck.length; state.flipped = false; renderCard(); });
+      document.getElementById("nextBtn").addEventListener("click", function(){ if (!state.deck.length) return; state.idx = (state.idx + 1) % state.deck.length; state.flipped = false; renderCard(); });
+      document.getElementById("hardBtn").addEventListener("click", function(){
+        var w = state.deck[state.idx]; if (!w) return;
+        if (state.marks[w.id] === "hard") delete state.marks[w.id]; else state.marks[w.id] = "hard";
+        renderCard(); renderGrid(); renderStats();
+      });
+      document.getElementById("knownBtn").addEventListener("click", function(){
+        var w = state.deck[state.idx]; if (!w) return;
+        if (state.marks[w.id] === "known") delete state.marks[w.id]; else state.marks[w.id] = "known";
+        renderCard(); renderGrid(); renderStats();
+        if (state.marks[w.id] === "known" && state.deck.length > 1) {
+          setTimeout(function(){ state.idx = (state.idx + 1) % state.deck.length; state.flipped = false; renderCard(); }, 260);
+        }
+      });
+      document.getElementById("shuffleBtn").addEventListener("click", function(){
+        for (var i = state.deck.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = state.deck[i]; state.deck[i] = state.deck[j]; state.deck[j] = t; }
+        state.idx = 0; state.flipped = false; renderCard(); renderGrid();
+      });
+      document.getElementById("searchInput").addEventListener("input", function(e){ state.query = e.target.value; refresh(false); });
+
+      var viewStudy = document.getElementById("viewStudy"), viewGrid = document.getElementById("viewGrid");
+      function setView(v){
+        state.view = v;
+        viewStudy.classList.toggle("on", v === "study");
+        viewGrid.classList.toggle("on", v === "grid");
+        document.getElementById("studySection").classList.toggle("hidden", v !== "study");
+        document.getElementById("gridSection").classList.toggle("hidden", v !== "grid");
+        if (v === "grid") renderGrid();
+      }
+      viewStudy.addEventListener("click", function(){ setView("study"); });
+      viewGrid.addEventListener("click", function(){ setView("grid"); });
+
+      var sideEn = document.getElementById("sideEn"), sideZh = document.getElementById("sideZh");
+      function setSide(s){
+        state.startSide = s; state.flipped = false;
+        sideEn.classList.toggle("on", s === "en");
+        sideZh.classList.toggle("on", s === "zh");
+        renderCard(); renderGrid();
+      }
+      sideEn.addEventListener("click", function(){ setSide("en"); });
+      sideZh.addEventListener("click", function(){ setSide("zh"); });
+
+      document.addEventListener("keydown", function(e){
+        if (state.view !== "study") return;
+        var tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (e.key === "ArrowRight") document.getElementById("nextBtn").click();
+        else if (e.key === "ArrowLeft") document.getElementById("prevBtn").click();
+      });
+
+      refresh(false);
+    </script>
+  </body>
+</html>
